@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>생체이용률 계산기</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .info-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        
+        .info-box strong {
+            color: #856404;
+        }
+        
+        .formula {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 20px 0;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .formula-text {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 30px;
+            margin: 30px 0;
+        }
+        
+        .drug-control {
+            flex: 1;
+            padding: 30px;
+            border-radius: 10px;
+            border: 3px solid;
+            transition: transform 0.2s;
+        }
+        
+        .drug-control:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .drug-a {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border-color: #2196F3;
+        }
+        
+        .drug-b {
+            background: linear-gradient(135deg, #fce4ec 0%, #f8bbd0 100%);
+            border-color: #e91e63;
+        }
+        
+        h3 {
+            margin: 0 0 25px;
+            text-align: center;
+            font-size: 26px;
+        }
+        
+        .badge {
+            display: block;
+            text-align: center;
+            background: #ffc107;
+            color: #000;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 25px;
+        }
+        
+        .badge-test {
+            background: #e91e63;
+            color: white;
+        }
+        
+        label {
+            display: block;
+            margin: 25px 0;
+            font-size: 16px;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 10px;
+            border-radius: 5px;
+            outline: none;
+            -webkit-appearance: none;
+            background: rgba(255,255,255,0.6);
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.3);
+            background: #5568d3;
+        }
+        
+        .value {
+            font-weight: bold;
+            float: right;
+            color: #667eea;
+            font-size: 20px;
+        }
+        
+        canvas {
+            margin: 30px 0;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            background: white;
+        }
+        
+        .bioavailability-result {
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+            border: 5px solid #28a745;
+            padding: 50px;
+            border-radius: 15px;
+            margin: 40px 0;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(40, 167, 69, 0.4);
+        }
+        
+        .result-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #155724;
+            margin-bottom: 30px;
+        }
+        
+        .auc-comparison {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 20px;
+            align-items: center;
+            margin: 30px 0;
+            padding: 25px;
+            background: rgba(255,255,255,0.6);
+            border-radius: 10px;
+        }
+        
+        .auc-box {
+            text-align: center;
+        }
+        
+        .auc-label {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+        
+        .auc-number {
+            font-size: 36px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+        
+        .auc-iv {
+            color: #2196F3;
+        }
+        
+        .auc-po {
+            color: #e91e63;
+        }
+        
+        .divider {
+            font-size: 48px;
+            color: #666;
+            font-weight: bold;
+        }
+        
+        .bioavailability-display {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin: 30px 0;
+        }
+        
+        .bio-formula {
+            font-size: 20px;
+            color: #155724;
+            margin-bottom: 20px;
+        }
+        
+        .bio-value {
+            font-size: 72px;
+            font-weight: bold;
+            color: #28a745;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .interpretation {
+            background: rgba(255,255,255,0.7);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 25px;
+            font-size: 16px;
+            color: #155724;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧬 생체이용률 계산기</h1>
+        <div class="subtitle">혈중농도 곡선 아래 면적(AUC)으로 생체이용률 계산</div>
+        
+        <div class="info-box">
+            <strong>💡 생체이용률(Bioavailability)이란?</strong><br>
+            투여된 약물 중 실제로 혈액에 도달하는 비율입니다.<br>
+            정맥주사(IV) = 100% 기준, 경구투여(PO)는 흡수율과 간 대사에 따라 감소합니다.
+        </div>
+        
+        <div class="formula">
+            <div style="font-size: 18px; margin-bottom: 10px;">생체이용률</div>
+            <div class="formula-text">F = (AUC<sub>경구</sub> / AUC<sub>정맥</sub>) × 100%</div>
+            <div style="font-size: 16px; margin-top: 15px;">
+                AUC = 그래프 아래 색칠된 면적 (적분)
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="drug-control drug-a">
+                <h3>💉 정맥주사 (IV)</h3>
+                <div class="badge">참조 - 100% 기준</div>
+                
+                <label>
+                    투여량
+                    <span class="value" id="dose_a_val">100</span> mg
+                </label>
+                <input type="range" id="dose_a" min="50" max="200" value="100" step="10">
+                
+                <label>
+                    최고 혈중농도 (Cmax)
+                    <span class="value" id="cmax_a_val">25</span> μg/mL
+                </label>
+                <input type="range" id="cmax_a" min="10" max="50" value="25" step="1">
+                
+                <label>
+                    최고농도 도달시간 (Tmax)
+                    <span class="value" id="tmax_a_val">0.5</span> 시간
+                </label>
+                <input type="range" id="tmax_a" min="0.1" max="3" value="0.5" step="0.1">
+                
+                <label>
+                    약효 지속시간
+                    <span class="value" id="duration_a_val">12</span> 시간
+                </label>
+                <input type="range" id="duration_a" min="4" max="24" value="12" step="1">
+            </div>
+            
+            <div class="drug-control drug-b">
+                <h3>💊 경구투여 (PO)</h3>
+                <div class="badge badge-test">시험약물</div>
+                
+                <label>
+                    투여량
+                    <span class="value" id="dose_b_val">100</span> mg
+                </label>
+                <input type="range" id="dose_b" min="50" max="200" value="100" step="10">
+                
+                <label>
+                    최고 혈중농도 (Cmax)
+                    <span class="value" id="cmax_b_val">15</span> μg/mL
+                </label>
+                <input type="range" id="cmax_b" min="10" max="50" value="15" step="1">
+                
+                <label>
+                    최고농도 도달시간 (Tmax)
+                    <span class="value" id="tmax_b_val">2.5</span> 시간
+                </label>
+                <input type="range" id="tmax_b" min="0.5" max="5" value="2.5" step="0.1">
+                
+                <label>
+                    약효 지속시간
+                    <span class="value" id="duration_b_val">15</span> 시간
+                </label>
+                <input type="range" id="duration_b" min="4" max="24" value="15" step="1">
+            </div>
+        </div>
+        
+        <canvas id="chart" height="100"></canvas>
+        
+        <div class="bioavailability-result">
+            <div class="result-title">🎯 생체이용률 계산 결과</div>
+            
+            <div class="auc-comparison">
+                <div class="auc-box">
+                    <div class="auc-label">AUC 정맥주사 (IV)</div>
+                    <div class="auc-number auc-iv">
+                        <span id="auc_iv">0</span>
+                    </div>
+                    <div style="font-size: 14px; color: #666;">μg·h/mL</div>
+                </div>
+                
+                <div class="divider">÷</div>
+                
+                <div class="auc-box">
+                    <div class="auc-label">AUC 경구투여 (PO)</div>
+                    <div class="auc-number auc-po">
+                        <span id="auc_po">0</span>
+                    </div>
+                    <div style="font-size: 14px; color: #666;">μg·h/mL</div>
+                </div>
+            </div>
+            
+            <div class="bioavailability-display">
+                <div class="bio-formula">
+                    F = (<span id="calc_auc_po">0</span> ÷ <span id="calc_auc_iv">0</span>) × (<span id="calc_dose_iv">100</span> ÷ <span id="calc_dose_po">100</span>) × 100%
+                </div>
+                
+                <div class="bio-value">
+                    <span id="bioavailability">0</span>%
+                </div>
+            </div>
+            
+            <div class="interpretation">
+                <strong style="font-size: 18px;">📌 결과 해석</strong><br><br>
+                경구로 투여된 약물의 <strong style="font-size: 20px; color: #28a745;"><span id="bio_percent">0</span>%</strong>가 전신순환에 도달합니다.<br>
+                <span id="dose_amount">100</span>mg 투여 시 실제 흡수량: <strong style="color: #28a745;"><span id="absorbed_amount">0</span>mg</strong><br>
+                손실량: <strong style="color: #dc3545;"><span id="lost_amount">0</span>mg (<span id="lost_percent">0</span>%)</strong>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let chart = null;
+
+        // 슬라이더 이벤트
+        document.querySelectorAll('input[type="range"]').forEach(input => {
+            input.addEventListener('input', function() {
+                document.getElementById(this.id + '_val').textContent = this.value;
+                updateSimulation();
+            });
+        });
+
+        function updateSimulation() {
+            // 파라미터 읽기
+            const dose_a = parseFloat(document.getElementById('dose_a').value);
+            const cmax_a = parseFloat(document.getElementById('cmax_a').value);
+            const tmax_a = parseFloat(document.getElementById('tmax_a').value);
+            const duration_a = parseFloat(document.getElementById('duration_a').value);
+            
+            const dose_b = parseFloat(document.getElementById('dose_b').value);
+            const cmax_b = parseFloat(document.getElementById('cmax_b').value);
+            const tmax_b = parseFloat(document.getElementById('tmax_b').value);
+            const duration_b = parseFloat(document.getElementById('duration_b').value);
+            
+            // 시간 배열 생성
+            const maxTime = Math.max(duration_a, duration_b) + 5;
+            const time = [];
+            const dt = 0.05;
+            for (let t = 0; t <= maxTime; t += dt) {
+                time.push(t);
+            }
+            
+            // 혈중농도 곡선 생성 (간단한 모델)
+            const createCurve = (cmax, tmax, duration) => {
+                return time.map(t => {
+                    if (t <= tmax) {
+                        // 흡수기: 0에서 Cmax까지 상승
+                        return cmax * Math.pow(t / tmax, 1.2);
+                    } else if (t <= duration) {
+                        // 제거기: 선형 감소
+                        const slope = cmax / (duration - tmax);
+                        return cmax - slope * (t - tmax);
+                    } else {
+                        // 완전 제거
+                        return 0;
+                    }
+                });
+            };
+            
+            const conc_a = createCurve(cmax_a, tmax_a, duration_a);
+            const conc_b = createCurve(cmax_b, tmax_b, duration_b);
+            
+            // AUC 계산 (적분 - 사다리꼴 공식)
+            const calculateAUC = (concentrations) => {
+                let auc = 0;
+                for (let i = 0; i < concentrations.length - 1; i++) {
+                    auc += (concentrations[i] + concentrations[i + 1]) / 2 * dt;
+                }
+                return auc;
+            };
+            
+            const auc_a = calculateAUC(conc_a);
+            const auc_b = calculateAUC(conc_b);
+            
+            // 생체이용률 계산
+            const dose_correction = dose_a / dose_b;
+            const bioavailability = (auc_b / auc_a) * dose_correction * 100;
+            
+            // 흡수량 계산
+            const absorbed = (dose_b * bioavailability / 100);
+            const lost = dose_b - absorbed;
+            const lost_percent = 100 - bioavailability;
+            
+            // 결과 표시
+            document.getElementById('auc_iv').textContent = auc_a.toFixed(1);
+            document.getElementById('auc_po').textContent = auc_b.toFixed(1);
+            
+            document.getElementById('calc_auc_iv').textContent = auc_a.toFixed(1);
+            document.getElementById('calc_auc_po').textContent = auc_b.toFixed(1);
+            document.getElementById('calc_dose_iv').textContent = dose_a;
+            document.getElementById('calc_dose_po').textContent = dose_b;
+            
+            document.getElementById('bioavailability').textContent = bioavailability.toFixed(1);
+            document.getElementById('bio_percent').textContent = bioavailability.toFixed(1);
+            document.getElementById('dose_amount').textContent = dose_b;
+            document.getElementById('absorbed_amount').textContent = absorbed.toFixed(1);
+            document.getElementById('lost_amount').textContent = lost.toFixed(1);
+            document.getElementById('lost_percent').textContent = lost_percent.toFixed(1);
+            
+            // 차트 업데이트
+            drawChart(time, conc_a, conc_b, auc_a, auc_b);
+        }
+
+        function drawChart(time, conc_a, conc_b, auc_a, auc_b) {
+            const ctx = document.getElementById('chart').getContext('2d');
+            
+            if (chart) chart.destroy();
+            
+            // 데이터 샘플링
+            const step = 4;
+            const sampledTime = time.filter((_, i) => i % step === 0);
+            const sampledConcA = conc_a.filter((_, i) => i % step === 0);
+            const sampledConcB = conc_b.filter((_, i) => i % step === 0);
+            
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: sampledTime.map(t => t.toFixed(1)),
+                    datasets: [
+                        {
+                            label: `정맥주사 IV (AUC = ${auc_a.toFixed(1)})`,
+                            data: sampledConcA,
+                            borderColor: '#2196F3',
+                            backgroundColor: 'rgba(33, 150, 243, 0.3)',
+                            fill: true,
+                            tension: 0.3,
+                            borderWidth: 4,
+                            pointRadius: 0,
+                            pointHoverRadius: 7,
+                        },
+                        {
+                            label: `경구투여 PO (AUC = ${auc_b.toFixed(1)})`,
+                            data: sampledConcB,
+                            borderColor: '#e91e63',
+                            backgroundColor: 'rgba(233, 30, 99, 0.3)',
+                            fill: true,
+                            tension: 0.3,
+                            borderWidth: 4,
+                            pointRadius: 0,
+                            pointHoverRadius: 7,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20,
+                                font: {
+                                    size: 16,
+                                    weight: 'bold'
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: '혈중 농도-시간 곡선 (색칠된 영역 = AUC)',
+                            font: {
+                                size: 20,
+                                weight: 'bold'
+                            },
+                            padding: 25,
+                            color: '#333'
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0,0,0,0.85)',
+                            padding: 15,
+                            titleFont: {
+                                size: 16
+                            },
+                            bodyFont: {
+                                size: 15
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label.split(' (')[0];
+                                    if (context.parsed.y !== null) {
+                                        label += ': ' + context.parsed.y.toFixed(2) + ' μg/mL';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: '시간 (hours)',
+                                font: {
+                                    size: 16,
+                                    weight: 'bold'
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0,0,0,0.06)'
+                            },
+                            ticks: {
+                                font: {
+                                    size: 13
+                                }
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: '혈중 농도 (μg/mL)',
+                                font: {
+                                    size: 16,
+                                    weight: 'bold'
+                                }
+                            },
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0,0,0,0.06)'
+                            },
+                            ticks: {
+                                font: {
+                                    size: 13
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 초기 실행
+        updateSimulation();
+    </script>
+</body>
+</html>
